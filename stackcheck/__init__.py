@@ -485,6 +485,11 @@ def in_scope(host: str, roots: tuple[str, ...]) -> bool:
     return any(host == r or host.endswith("." + r) for r in roots)
 
 
+def site_urls(urls: list[str], roots: tuple[str, ...]) -> list[str]:
+    """The URLs that point at the scanned site: relative ones, or absolute ones on an in-scope host."""
+    return [u for u in urls if not urllib.parse.urlsplit(u).netloc or in_scope(urllib.parse.urlsplit(u).hostname or "", roots)]
+
+
 class _GuardedRedirect(urllib.request.HTTPRedirectHandler):
     max_redirections = 8
 
@@ -718,6 +723,7 @@ class Fingerprints:
                 "cookies": [(c("^" + k, re.I), c(v, re.I)) for k, v in t.get("cookies", {}).items()],
                 "meta": [(c("^" + k + "$", re.I), c(v, re.I)) for k, v in t.get("meta", {}).items()],
                 "scripts": [c(p, re.I) for p in t.get("scripts", [])],
+                "site_scripts": t.get("scripts_scope") == "site",
                 "html": [c(p, re.I) for p in t.get("html", [])],
                 "ptr": [c(p, re.I) for p in t.get("ptr", [])],
                 "cert": [c(p, re.I) for p in t.get("cert", [])],
@@ -743,6 +749,8 @@ class Fingerprints:
         urls = signals.get("urls", [])
         html = signals.get("html", "")
         dns = signals.get("dns", {})
+        scope = signals.get("scope")
+        own_urls = site_urls(urls, scope) if scope else urls
 
         for name, t in self.techs.items():
             for hname, rx in t["headers"]:
@@ -760,7 +768,7 @@ class Fingerprints:
                             if m := vrx.search(v):
                                 hit(name, "meta", f'<meta name="{k}" content="{v}">', m)
             for rx in t["scripts"]:
-                for u in urls:
+                for u in (own_urls if t["site_scripts"] else urls):
                     if m := rx.search(u):
                         hit(name, "scripts", u, m)
                         break
@@ -1420,13 +1428,14 @@ def scan(domain: str) -> dict:
     if dns["dnssec"]:
         signals["scanner"].append(("DNSSEC", "resolver returned authenticated data (AD) flag"))
 
+    scope = site_roots(domain, urllib.parse.urlsplit(http["final_url"]).hostname if http else None)
+    signals["scope"] = scope
     techs = fingerprints().analyze(signals)
 
-    scope = site_roots(domain, urllib.parse.urlsplit(http["final_url"]).hostname if http else None)
     f_sitemap = _pool.submit(sitemap_info, http["final_url"], http["verified"], scope) if http else None
     wordpress = None
     wp_tech = next((t for t in techs if t["name"] == "WordPress"), None)
-    if http and not blocked and (wp_tech or "/wp-content/" in http["html"]):
+    if http and not blocked and (wp_tech or any("/wp-content/" in u for u in site_urls(page["urls"], scope))):
         f_rest = _pool.submit(wp_rest_info, http, scope)
         wordpress = wordpress_details(http, page["urls"], wp_tech and wp_tech["version"], scope)
         wordpress["rest"] = f_rest.result()

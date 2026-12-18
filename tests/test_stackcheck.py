@@ -72,6 +72,16 @@ class FingerprintTests(unittest.TestCase):
         self.assertEqual(r["Nginx"]["version"], "1.25.3")
         self.assertIn("PHP", r)  # implied
 
+    def test_wordpress_asset_on_other_site_is_not_wordpress(self):
+        page = sc.extract_html('<img src="https://media.other.org/wp-content/uploads/hero.webp">'
+                               '<script src="https://cdn.example.com/wp-includes/js/x.js"></script>')
+        r = self.names({"urls": page["urls"], "scope": ("example.com",)})
+        self.assertEqual([e["match"] for e in r["WordPress"]["evidence"]],
+                         ["https://cdn.example.com/wp-includes/js/x.js"])  # own subdomain still counts
+        r = self.names({"urls": page["urls"][:1], "scope": ("example.com",)})
+        self.assertNotIn("WordPress", r)
+        self.assertNotIn("PHP", r)
+
     def test_dns_and_cookies(self):
         r = self.names({"dns": {"MX": ["aspmx.l.google.com"], "NS": ["ada.ns.cloudflare.com"]},
                         "cookie_names": ["_shopify_y"], "headers": {"cf-ray": "abc-LHR"}})

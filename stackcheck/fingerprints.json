@@ -1,5 +1,5 @@
 {
-  "_about": "StackCheck fingerprints. Each key is a technology. Pattern values are case-insensitive regexes; an empty string means 'present'. The first capture group, if any, is used as the version. Sources: headers, cookies, meta, scripts (script/link URLs), html, dns (NS/MX/TXT/CNAME/CAA), ptr, cert (issuer), url (final URL). Optional 'conf' overrides default confidence (0-100). 'implies' adds related technologies.",
+  "_about": "StackCheck fingerprints. Each key is a technology. Pattern values are case-insensitive regexes; an empty string means 'present'. The first capture group, if any, is used as the version. Sources: headers, cookies, meta, scripts (script/link URLs), html, dns (NS/MX/TXT/CNAME/CAA), ptr, cert (issuer), url (final URL). Optional 'conf' overrides default confidence (0-100). 'implies' adds related technologies. 'scripts_scope': 'site' counts a scripts match only on a relative URL or one on the scanned site.",
 
   "Cloudflare": {"cat": "CDN", "url": "https://www.cloudflare.com", "headers": {"server": "^cloudflare", "cf-ray": "", "cf-cache-status": ""}, "cookies": {"__cf_bm": "", "__cflb": "", "cf_clearance": ""}},
   "Cloudflare DNS": {"cat": "DNS", "url": "https://www.cloudflare.com/dns/", "dns": {"NS": ["\\.ns\\.cloudflare\\.com$"]}},
@@ -117,11 +117,11 @@
   "Google Fonts": {"cat": "Font", "url": "https://fonts.google.com", "scripts": ["fonts\\.googleapis\\.com", "fonts\\.gstatic\\.com"]},
   "Adobe Fonts": {"cat": "Font", "url": "https://fonts.adobe.com", "scripts": ["use\\.typekit\\.net", "p\\.typekit\\.net"]},
 
-  "WordPress": {"cat": "CMS", "url": "https://wordpress.org", "meta": {"generator": "^WordPress(?: ([\\d.]+))?"}, "scripts": ["/wp-content/", "/wp-includes/"], "html": ["<link[^>]+rel=['\"]https://api\\.w\\.org/"], "headers": {"link": "rel=\"https://api\\.w\\.org/\"", "x-pingback": "/xmlrpc\\.php$"}, "implies": ["PHP", "MySQL"]},
+  "WordPress": {"cat": "CMS", "url": "https://wordpress.org", "meta": {"generator": "^WordPress(?: ([\\d.]+))?"}, "scripts": ["/wp-content/", "/wp-includes/"], "scripts_scope": "site", "html": ["<link[^>]+rel=['\"]https://api\\.w\\.org/"], "headers": {"link": "rel=\"https://api\\.w\\.org/\"", "x-pingback": "/xmlrpc\\.php$"}, "implies": ["PHP", "MySQL"]},
   "MySQL": {"cat": "Database", "url": "https://www.mysql.com", "conf": 50},
-  "WooCommerce": {"cat": "Ecommerce", "url": "https://woocommerce.com", "meta": {"generator": "^WooCommerce(?: ([\\d.]+))?"}, "scripts": ["/wp-content/plugins/woocommerce/"], "html": ["woocommerce-"], "implies": ["WordPress"]},
-  "Elementor": {"cat": "Page Builder", "url": "https://elementor.com", "meta": {"generator": "^Elementor(?: ([\\d.]+))?"}, "scripts": ["/wp-content/plugins/elementor"], "implies": ["WordPress"]},
-  "Divi": {"cat": "Page Builder", "url": "https://www.elegantthemes.com/gallery/divi/", "scripts": ["/wp-content/themes/Divi/"], "meta": {"generator": "^Divi(?: v\\.([\\d.]+))?"}, "implies": ["WordPress"]},
+  "WooCommerce": {"cat": "Ecommerce", "url": "https://woocommerce.com", "meta": {"generator": "^WooCommerce(?: ([\\d.]+))?"}, "scripts": ["/wp-content/plugins/woocommerce/"], "scripts_scope": "site", "html": ["woocommerce-"], "implies": ["WordPress"]},
+  "Elementor": {"cat": "Page Builder", "url": "https://elementor.com", "meta": {"generator": "^Elementor(?: ([\\d.]+))?"}, "scripts": ["/wp-content/plugins/elementor"], "scripts_scope": "site", "implies": ["WordPress"]},
+  "Divi": {"cat": "Page Builder", "url": "https://www.elegantthemes.com/gallery/divi/", "scripts": ["/wp-content/themes/Divi/"], "scripts_scope": "site", "meta": {"generator": "^Divi(?: v\\.([\\d.]+))?"}, "implies": ["WordPress"]},
   "Yoast SEO": {"cat": "SEO", "url": "https://yoast.com", "html": ["<!-- This site is optimized with the Yoast SEO", "class=\"yoast-schema-graph"]},
   "Rank Math": {"cat": "SEO", "url": "https://rankmath.com", "html": ["<!-- Search Engine Optimization by Rank Math"]},
   "WP Rocket": {"cat": "Caching", "url": "https://wp-rocket.me", "html": ["<!-- This website is like a Rocket", "data-rocket-"]},
